@@ -43,41 +43,13 @@ function cleanUpAndHandleMatching($searchTerm, $matchType) {
 
 /**
  * Performs a search on the current RGD site.
- *
- * $category narrows the search to one object type, so a search for an RGD ID lands
- * on that object instead of every category matching that id. Values are the search
- * categories themselves ('Gene', 'QTL', 'Strain', 'SSLP', 'Variant', 'Ontology',
- * 'Reference', 'Cell Lines'); the search matches them case insensitively, but only
- * in the singular - 'Genes' matches nothing.
  */
-function makeRgdQueryLink($searchTerm, $category = NULL) {
-  return href(makeRgdQueryURL($searchTerm, $category), $searchTerm);
-}
-  
-function makeRgdQueryURL($searchTerm, $category = NULL) {
-  $url = '/rgdweb/elasticResults.html?term='.$searchTerm;
-  if (isset($category) && $category != '') {
-    $url .= '&category='.urlencode($category);
-  }
-  return $url;
+function makeRgdQueryLink($searchTerm) {
+  return href(makeRgdQueryURL($searchTerm), $searchTerm);
 }
 
-/**
- * Maps an RGD object key (RGD_OBJECTS / RGD_IDS.OBJECT_KEY) to the search category for
- * that object type, or NULL for object types the search does not have a category for.
- */
-function getSearchCategoryForObjectKey($objectKey) {
-  $categories = array(
-    1  => 'Gene',
-    3  => 'SSLP',
-    5  => 'Strain',
-    6  => 'QTL',
-    7  => 'Variant',
-    11 => 'Cell Lines',
-    12 => 'Reference',
-    16 => 'Promoter',
-  );
-  return isset($categories[$objectKey]) ? $categories[$objectKey] : NULL;
+function makeRgdQueryURL($searchTerm) {
+  return '/rgdweb/elasticResults.html?term='.$searchTerm;
 }
 
 function makeReferenceURL($refRGDID) {
@@ -126,7 +98,7 @@ function displayMedications($delimitedString) {
 function getHideLists() {
   if ('y' == getSessionVarOkEmpty('hideLists')) {
     return 'style="display: none;"';
-  } 
+  }
   else {
     return '';
   }
@@ -135,18 +107,18 @@ function getHideLists() {
 function toggleHideLists() {
   if ('y' == getSessionVarOkEmpty('hideLists')) {
     setSessionVar('hideLists', 'n');
-  } 
+  }
   else {
     setSessionVar('hideLists', 'y');
   }
-  
+
 }
 
 function hashPassword($password) {
   // The 2nd parameter to sha1 was added in php5
   // $password = base64_encode(sha1($password, true));
   //
-  // so, we're using 
+  // so, we're using
   // a php4 workaround found at:
   // http://www.faqts.com/knowledge_base/view.phtml/aid/21821/fid/51
   // and also in the user notes for the sha1 function at the php site:
@@ -216,7 +188,7 @@ function calculateFLQ($item) {
     $frScore = 0;
     $flScore = 0;
     // compute $frScore
-    $frScore = ($HANDDOMMOTHER   == 1) + 
+    $frScore = ($HANDDOMMOTHER   == 1) +
                ($HANDDOMFATHER   == 1) +
                ($HANDDOMMGMOTHER == 1) +
                ($HANDDOMMGFATHER == 1) +
@@ -230,7 +202,7 @@ function calculateFLQ($item) {
     }
 
     // compute $flScore
-    $flScore = ($HANDDOMMOTHER   == 2) + 
+    $flScore = ($HANDDOMMOTHER   == 2) +
                ($HANDDOMFATHER   == 2) +
                ($HANDDOMMGMOTHER == 2) +
                ($HANDDOMMGFATHER == 2) +
@@ -248,7 +220,7 @@ function calculateFLQ($item) {
     }
     return $flqScore;
   }
-  // if we never get into the above if statement, 
+  // if we never get into the above if statement,
   // then that means we don't have enough info to compute a value,
   // so don't return anything, and the caller will be able to tell this situation
   // from the situation where the calculation actually comes out to 0 (zero)
@@ -260,13 +232,13 @@ function calculateBaronaFromSubAndSess($subject, $session) {
   $params['SEX'] = $subject['SEX'];
   $params['EDUCATION'] = $session['EDUCATION'];
   $params['BARONAOCCUPATION'] = $session['BARONAOCCUPATION'];
-  
+
   $sessionDate = getArrayValueAtIndex($session, 'SESSDATE');
   if (isset($sessionDate)) {
     $dateArray = explode('/', $sessionDate);
     $year = $dateArray[2];
     return calculateBarona2IQ($params, $year);
-  } 
+  }
 }
 
 function calculateBarona2IQ($item, $yearForAgeCalc = NULL) {
@@ -274,11 +246,11 @@ function calculateBarona2IQ($item, $yearForAgeCalc = NULL) {
   // computation only for race is white or black
   // Applied this restraint on Dr. Binder 10/14/04 request, on 10/15/04.
   // NOTE: Need to see if RACEID is array or singe value;
-  
+
   if (!isset($yearForAgeCalc)) {
     $yearForAgeCalc = date("Y");
   }
-  
+
   extract($item);
   if (isReallySet($DOB) && isReallySet($RACE) && isReallySet($SEX) &&
       isReallySet($EDUCATION) && isReallySet($BARONAOCCUPATION)) {
@@ -287,7 +259,7 @@ function calculateBarona2IQ($item, $yearForAgeCalc = NULL) {
     // date in MM/DD/YYYY via Oracle date definition in dbFunctions.php getConnection
     $dateArray = explode('/', $DOB);
     $dobYear = $dateArray[2];
-  
+
     // Need to extract out a race value where calculation requires
     // it to be 3 (Black) or 5 (White).  Making assumption that it 5
     // is found, then taking that value.
@@ -303,7 +275,7 @@ function calculateBarona2IQ($item, $yearForAgeCalc = NULL) {
         break;
       }
     }
-    
+
     if (isReallySet($dobYear) && ($raceValue == 5 || $raceValue == 3)) {
       // go ahead with the calculations...
       $barona2Score = 44.34;  // base start value
@@ -511,6 +483,14 @@ function displayUserLevel($level) {
   else {
     return '';
   }
+}
+
+function getLoginForm() {
+  $theForm = newForm('Login', 'POST', 'admin', 'login');
+
+  $theForm->addText('username', 'Username', 12, 80, false);
+  $theForm->addPassword('password', 'Password', 12, 50, false);
+  return $theForm;
 }
 
 function getGenderArray() {
@@ -864,16 +844,62 @@ function getResponseArray() {
   }
 }
 
+function getActiveArray() {
+  return array( 'Y' => "Active", 'N' => "Inactive" ) ;
+}
+
 /**
  * Return the next value for a particular $rowname from $table
  */
 function getNextDBKey (  $table,  $dbconnection = NULL ) {
   // $keyArray = fetchRecord( "select max(". $rowName . ") +1 as value from " . $table, $dbconnection ) ;
-  // getSeq() emits nextval('<seq>') on PostgreSQL and <seq>.nextval on Oracle for the given connection
-  return getSeq ( $table . "_seq", $dbconnection ) ;
+  $keyArray = fetchRecord ( "select " . $table . "_seq.nextval as value from dual", $dbconnection ) ;
+  return $keyArray['VALUE'];
 }
 
 
+/**
+ * The letter l (lowercase L) and the number 1
+ * have been removed, as they can be mistaken
+ * for each other.
+ */
+
+function createRandomPassword($size = 7) {
+
+    if ( $size < 2 ) { $size = 7; }
+    $chars = "abcdefghijkmnopqrstuvwxyz023456789";
+    srand((double)microtime()*1000000);
+    $i = 0;
+    $pass = '' ;
+
+    while ($i <= $size -1 ) {
+        $num = rand() % 33;
+        $tmp = substr($chars, $num, 1);
+        $pass = $pass . $tmp;
+        $i++;
+    }
+
+    return $pass;
+
+}
+
+function getSecurityRoleArray() {
+  static $returnArray ;
+  if (isset($returnArray)) {
+    return $returnArray;
+  }
+  else {
+    // $theArray = fetchArrayForSelectField('select code, descr from cd_roles order by descr');
+    $theArray = fetchRecords('select unique ( user_group )  from users order by user_group', 'LOGIN');
+    foreach ( $theArray as $key => $role) {
+     //  dump ($role['USER_GROUP'] ) ;
+      $returnArray[$role['USER_GROUP']] = $role['USER_GROUP'];
+    }
+    // dump ( $returnArray);
+    return $returnArray;
+  }
+
+}
 
 function getScanTypeArray() {
   static $theArray;
@@ -1595,7 +1621,7 @@ function getObjectInfoByRGID($rgdID) {
       break;
 
     case 'REFERENCES' :
-      $result = fetchRecord('select ref.*, r.OBJECT_KEY from "references" ref  , rgd_ids r where   ref.rgd_id = r.rgd_id and  ref.rgd_id = ' . $rgdID);
+      $result = fetchRecord('select ref.*, r.OBJECT_KEY from references ref  , rgd_ids r where   ref.rgd_id = r.rgd_id and  ref.rgd_id = ' . $rgdID);
       $returnArray['OBJECT_KEY'] = $result['OBJECT_KEY'];
       $returnArray['TITLE'] = $result['TITLE'];
       $returnArray['ID'] = $result['RGD_ID'];
@@ -1840,23 +1866,23 @@ function getEvidenceArrayForDropDown($not=true,$annot='GO')
     //eco($annot,2);
     if ($annot[0]=='G')
     {
-        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'G%\'';
+        $sql='select unique(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'G%\'';
     }
     elseif ($annot[0]=='D')
     {
-        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'D%\'';
+        $sql='select unique(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'D%\'';
     }
     elseif ($annot[0]=='P')
     {
-        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'PW%\'';
+        $sql='select unique(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'PW%\'';
     }
     elseif ($annot[0]=='M')
     {
-        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'MP%\'';
+        $sql='select unique(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'MP%\'';
     }
     else
     {
-        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f';
+        $sql='select unique(f.evidence) as EVIDENCE from full_annot f';
     }
     $result=fetchRecords($sql);
     //var_dump($result);

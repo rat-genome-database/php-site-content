@@ -21,7 +21,7 @@ function ont_obsoleteTerms() {
   setPageTitle('Obsolete Terms');
   $toReturn = '';
   $toReturn .= 'These terms are either obsolete or no longer in our database, but we still have annotations referencing them.  Click "view annotations" to see the orphaned annotations and either delete them or change them to reference a different term.<br/><br/>';
-  $items = fetchRecords('SELECT * FROM (SELECT DISTINCT term_acc, term, ont_id, aspect, reference_type
+  $items = fetchRecords('SELECT DISTINCT term_acc, term, ont_id, aspect, reference_type
     FROM (
 		SELECT t.term_acc, t.term, o.ont_id, o.aspect, f.created_by, f.ref_rgd_id FROM full_annot f,ont_terms t,ontologies o,rgd_ids i
 		WHERE t.is_obsolete<>0 and f.term_acc=t.term_acc and t.ont_id=o.ont_id
@@ -29,21 +29,20 @@ function ont_obsoleteTerms() {
 		UNION ALL
 		SELECT f.term_acc, f.term, \'(deleted)\' ont_id, f.aspect, f.created_by, f.ref_rgd_id FROM full_annot f
 		WHERE NOT EXISTS(SELECT 1 FROM ont_terms t WHERE t.term_acc=f.term_acc)
-	) x LEFT JOIN "references" r ON x.ref_rgd_id=r.rgd_id
-	WHERE created_by NOT IN('.$PIPELINE_USER_IDS.')
-	) t
+	) x, references r
+	WHERE ref_rgd_id=r.rgd_id(+) AND created_by NOT IN('.$PIPELINE_USER_IDS.')
 	ORDER BY aspect,LOWER(term)');
   $table = newTable('','TERM', 'ONT_ID', 'ASPECT', 'TERM_ACC', 'REFERENCE_TYPE');
   $table->setAttributes("class=simple");
- 
+
   foreach ($items as $item) {
     extract ($item);
-    
+
     $table->addRow(
-	    makeLink('view annotations','ont', 'annotations', 'TERM_ACC='.$TERM_ACC), 
-	    $TERM, 
-		$ONT_ID, 
-		$ASPECT, 
+	    makeLink('view annotations','ont', 'annotations', 'TERM_ACC='.$TERM_ACC),
+	    $TERM,
+		$ONT_ID,
+		$ASPECT,
 		href($xdbLink.$TERM_ACC, $TERM_ACC),
 		$REFERENCE_TYPE);
   }
@@ -60,16 +59,16 @@ function ont_newBucket() {
   if (isset($bucketName)) {
     addItemToBucket('annotBuckets', $bucketName);
   }
-  redirectWithMessage("Created a new bucket named $bucketName", makeUrl('ont', 'annotations', 'TERM_ACC='.getRequestVarString('TERM_ACC')));   
+  redirectWithMessage("Created a new bucket named $bucketName", makeUrl('ont', 'annotations', 'TERM_ACC='.getRequestVarString('TERM_ACC')));
 }
 
 
 function ont_addAnnotToBucket() {
   if (!userLoggedIn()) {
     return NOTLOGGEDIN_MSG;
-  }  
+  }
   $fullAnnotKey = getRequestVarNum('FULL_ANNOT_KEY');
-  $fullAnnotRecord = fetchRecord('SELECT * FROM full_annot f LEFT JOIN "references" r ON f.ref_rgd_id = r.rgd_id WHERE f.full_annot_key = '.$fullAnnotKey);
+  $fullAnnotRecord = fetchRecord('SELECT * FROM full_annot f, references r WHERE f.ref_rgd_id = r.rgd_id (+) AND f.full_annot_key = '.$fullAnnotKey);
   extract($fullAnnotRecord);
   addItemToBucket(ONT_BUCKET_PREFIX.getRequestVarString('name'), $fullAnnotKey, $fullAnnotRecord);
   redirectWithMessage('Successfully added the annotation to the bucket', makeUrl('ont', 'annotations', 'TERM_ACC='.$TERM_ACC));
@@ -78,11 +77,11 @@ function ont_addAnnotToBucket() {
 function ont_addAnnotsToBucket() {
   if (!userLoggedIn()) {
     return NOTLOGGEDIN_MSG;
-  }  
+  }
   $fullAnnotKeysStr = getRequestVarString('FULL_ANNOT_KEYS');
   $fullAnnotKeys = explode(',',$fullAnnotKeysStr);
   foreach( $fullAnnotKeys as $fullAnnotKey ) {
-    $fullAnnotRecord = fetchRecord('SELECT * FROM full_annot f LEFT JOIN "references" r ON f.ref_rgd_id = r.rgd_id WHERE f.full_annot_key = '.$fullAnnotKey);
+    $fullAnnotRecord = fetchRecord('SELECT * FROM full_annot f, references r WHERE f.ref_rgd_id = r.rgd_id (+) AND f.full_annot_key = '.$fullAnnotKey);
     extract($fullAnnotRecord);
     addItemToBucket(ONT_BUCKET_PREFIX.getRequestVarString('name'), $fullAnnotKey, $fullAnnotRecord);
   }
@@ -92,7 +91,7 @@ function ont_addAnnotsToBucket() {
 function ont_removeAnnotFromBucket() {
   if (!userLoggedIn()) {
     return NOTLOGGEDIN_MSG;
-  }  
+  }
   $fullAnnotKey = getRequestVarNum('FULL_ANNOT_KEY');
   removeItemFromBucket(ONT_BUCKET_PREFIX.getRequestVarString('name'), $fullAnnotKey);
   redirectWithMessage('Successfully moved the annotation from the bucket', makeUrl('ont', 'annotations', 'TERM_ACC='.getRequestVarString('TERM_ACC')));
@@ -100,14 +99,14 @@ function ont_removeAnnotFromBucket() {
 
 function ont_deleteBucket() {
   deleteBucket(ONT_BUCKET_PREFIX.getRequestVarString('name'));
-  removeItemFromBucket('annotBuckets', getRequestVarString('name')); 
+  removeItemFromBucket('annotBuckets', getRequestVarString('name'));
   redirectWithMessage('deleted the bucket');
 }
 
 function ont_emptyBucket() {
   if (!userLoggedIn()) {
     return NOTLOGGEDIN_MSG;
-  }  
+  }
   emptyBucketItems(ONT_BUCKET_PREFIX.getRequestVarString('name'));
   redirectWithMessage('emptied the bucket');
 }
@@ -115,8 +114,8 @@ function ont_emptyBucket() {
 function ont_updateAnnotTerm() {
   if (!userLoggedIn()) {
     return NOTLOGGEDIN_MSG;
-  }  
-  $termAcc = getRequestVarString('term_acc'); 
+  }
+  $termAcc = getRequestVarString('term_acc');
   $annots = getBucketItems(ONT_BUCKET_PREFIX.getRequestVarString('bucketName'));
   $newFields = fetchRecord("SELECT TERM, ASPECT, TERM_ACC FROM ont_terms t,ontologies o WHERE term_acc='$termAcc' AND t.ont_id=o.ont_id");
   dbQuoteStrings($newFields);
@@ -128,13 +127,13 @@ function ont_updateAnnotTerm() {
   }
   emptyBucketItems(ONT_BUCKET_PREFIX.getRequestVarString('bucketName'));
   redirectWithMessage('all annotations in the bucket have been updated with the new term');
-  
+
 }
 
 function ont_deleteAnnotInBucket() {
   if (!userLoggedIn()) {
     return NOTLOGGEDIN_MSG;
-  }  
+  }
   $annots = getBucketItems(ONT_BUCKET_PREFIX.getRequestVarString('bucketName'));
   if (count($annots) > 0) {
     foreach ($annots as $annot) {
@@ -144,15 +143,15 @@ function ont_deleteAnnotInBucket() {
   }
   emptyBucketItems(ONT_BUCKET_PREFIX.getRequestVarString('bucketName'));
   redirectWithMessage('all annotations in the bucket have been deleted');
- 
+
 }
 
 function ont_bucket() {
   if (!userLoggedIn()) {
     return NOTLOGGEDIN_MSG;
-  }  
+  }
   $toReturn = '';
-  $bucketName = getRequestVarString('name'); 
+  $bucketName = getRequestVarString('name');
   $toReturn .= 'with these annotations...<br/><br/>';
   $toReturn .= makeLink('delete', 'ont', 'deleteAnnotInBucket', "bucketName=$bucketName").'<br/><br/>';
   $terms = getBucketItems('TERM_OBJECT_BUCKET');
@@ -167,13 +166,12 @@ function ont_bucket() {
   $toReturn .= '<br/>';
   $table = newTable('ANNOTATED OBJECT', 'OBJ NAME', 'REFERENCE / TITLE (TYPE)', 'EVIDENCE', 'WITH INFO', 'ASPECT', 'NOTES', 'QUALIFIER', 'TERM');
   $table->setAttributes("class=simple");
-  
+
   $items = getBucketItems(ONT_BUCKET_PREFIX.getRequestVarString('name'));
 
   foreach ($items as $item) {
     extract($item);
-    $objectCategory = isset($RGD_OBJECT_KEY) ? getSearchCategoryForObjectKey($RGD_OBJECT_KEY) : NULL;
-    $table->addRow(makeRgdQueryLink($ANNOTATED_OBJECT_RGD_ID, $objectCategory).' '. makeRgdQueryLink($OBJECT_SYMBOL, $objectCategory), $OBJECT_NAME, makeRgdQueryLink($REF_RGD_ID, 'Reference').' '. $TITLE.' ('.$REFERENCE_TYPE.')', $EVIDENCE, makeRgdQueryLink($WITH_INFO), $ASPECT, $NOTES, $QUALIFIER, $TERM);
+    $table->addRow(makeRgdQueryLink($ANNOTATED_OBJECT_RGD_ID).' '. makeRgdQueryLink($OBJECT_SYMBOL), $OBJECT_NAME, makeRgdQueryLink($REF_RGD_ID).' '. $TITLE.' ('.$REFERENCE_TYPE.')', $EVIDENCE, makeRgdQueryLink($WITH_INFO), $ASPECT, $NOTES, $QUALIFIER, $TERM);
   }
   $toReturn .= $table->toHtml();
   return $toReturn;
@@ -182,32 +180,32 @@ function ont_bucket() {
 function ont_annotations() {
   if (!userLoggedIn()) {
     return NOTLOGGEDIN_MSG;
-  }  
+  }
   // user ids for annotations generated by pipelines
   $PIPELINE_USER_IDS = "66,67,68,69,70,71,76,105,170,171,172,190,191,192,206,207,209,213";
 
   $toReturn = '';
   $termAcc = getRequestVarString('TERM_ACC');
-  
- 
-  $term = $termAcc; 
-  $items = fetchRecords("SELECT * FROM full_annot a LEFT JOIN \"references\" r ON a.ref_rgd_id=r.rgd_id WHERE term_acc = ".dbQuoteString($termAcc)
+
+
+  $term = $termAcc;
+  $items = fetchRecords("SELECT * FROM full_annot a, references r WHERE a.ref_rgd_id=r.rgd_id(+) AND term_acc = ".dbQuoteString($termAcc)
   .' AND created_by NOT IN('.$PIPELINE_USER_IDS.')'); // exclude non-manual annotations
   $table = newTable('EDIT','ADD TO BUCKET', 'ANNOTATED OBJECT / OBJ NAME', 'REFERENCE / TITLE (TYPE)', 'EVIDENCE', 'WITH INFO', 'ASPECT', 'NOTES', 'QUALIFIER', 'TERM');
   $table->setAttributes("class=simple");
 
   $annotBuckets = getBucketItems('annotBuckets');
   $full_annot_keys = '';
-  
+
   foreach ($items as $item) {
     $bucketLinks = '';
     extract ($item);
-	
+
 	if( !empty($full_annot_keys) ) {
 	  $full_annot_keys .= ',';
 	}
 	$full_annot_keys .= $FULL_ANNOT_KEY;
-	
+
     $inBucket = NULL;
     foreach ($annotBuckets as $annotBucket) {
       $bucketItems = getBucketItems(ONT_BUCKET_PREFIX.$annotBucket);
@@ -224,12 +222,11 @@ function ont_annotations() {
     }
     $editLink = "<a href='/rgdweb/curation/edit/editAnnotation.html?rgdId=" . $FULL_ANNOT_KEY . "'>Edit</a>";
 
-    $objectCategory = isset($RGD_OBJECT_KEY) ? getSearchCategoryForObjectKey($RGD_OBJECT_KEY) : NULL;
-    $table->addRow($editLink, $bucketLinks, makeRgdQueryLink($ANNOTATED_OBJECT_RGD_ID, $objectCategory).' '. makeRgdQueryLink($OBJECT_SYMBOL, $objectCategory).' / '.$OBJECT_NAME, makeRgdQueryLink($REF_RGD_ID, 'Reference').' '. $TITLE.' ('.$REFERENCE_TYPE.')', $EVIDENCE, makeRgdQueryLink($WITH_INFO), $ASPECT, $NOTES, $QUALIFIER, $TERM);
+    $table->addRow($editLink, $bucketLinks, makeRgdQueryLink($ANNOTATED_OBJECT_RGD_ID).' '. makeRgdQueryLink($OBJECT_SYMBOL).' / '.$OBJECT_NAME, makeRgdQueryLink($REF_RGD_ID).' '. $TITLE.' ('.$REFERENCE_TYPE.')', $EVIDENCE, makeRgdQueryLink($WITH_INFO), $ASPECT, $NOTES, $QUALIFIER, $TERM);
     $term = $TERM;
   }
   setPageTitle("Orphaned annotations for obsolete term: $term");
-  
+
 	if (strpos($termAcc, "GO") === false) {
 		if (strpos($termAcc, "MP") === false) {
 			if (strpos($termAcc, "CMO") === false) {
@@ -255,13 +252,13 @@ function ont_annotations() {
 									$toReturn .= center('View Disease Term at RGD '.href('http://rgd.mcw.edu/rgdweb/ontology/annot.html?acc_id=' . $termAcc, $termAcc)) .'<br/>';
 								}
 							}else{
-								$toReturn .= center('View Pathway Term at RGD '.href('http://bioportal.bioontology.org/ontologies/47202/?p=terms&conceptid=' . $termAcc, $termAcc)) .'<br/>'; 
+								$toReturn .= center('View Pathway Term at RGD '.href('http://bioportal.bioontology.org/ontologies/47202/?p=terms&conceptid=' . $termAcc, $termAcc)) .'<br/>';
 							}
 						}else{
-							$toReturn .= center('View Neurobehavioural Term on Bio Ontology site '.href('http://bioportal.bioontology.org/ontologies/45741/?p=terms&conceptid=' . $termAcc, $termAcc)) .'<br/>'; 
+							$toReturn .= center('View Neurobehavioural Term on Bio Ontology site '.href('http://bioportal.bioontology.org/ontologies/45741/?p=terms&conceptid=' . $termAcc, $termAcc)) .'<br/>';
 						}
 					}else{
-						$toReturn .= center('View Measurement Methods Term at RGD '.href('http://bioportal.bioontology.org/ontologies/47158/?p=terms&conceptid=' . $termAcc, $termAcc)) .'<br/>'; 
+						$toReturn .= center('View Measurement Methods Term at RGD '.href('http://bioportal.bioontology.org/ontologies/47158/?p=terms&conceptid=' . $termAcc, $termAcc)) .'<br/>';
 					}
 				}else{
 					$toReturn .= center('View Chemical Term on Bio Ontology site '.href('http://bioportal.bioontology.org/ontologies/47419?p=terms&conceptid=' . $termAcc, $termAcc)) .'<br/>';
@@ -275,8 +272,8 @@ function ont_annotations() {
 	}else{
 		$toReturn .= center('View this term at the GO website '.href('http://www.godatabase.org/cgi-bin/amigo/go.cgi?view=details&search_constraint=terms&depth=0&query='.$termAcc, $termAcc)).'<br/>';
 	}
-  
-  
+
+
 
   if (sizeOf($items) == 0) {
      $toReturn.="<center><span style='color:red;'>0 annotations found for this term</span></center><br>";
@@ -287,7 +284,7 @@ function ont_annotations() {
   $toReturn .= $newBucketForm->formStart();
   $toReturn .= $newBucketForm->renderField('BUCKETNAME').' ';
   $toReturn .= $newBucketForm->formEnd();
-  
+
     $bucketLinks = '';
     foreach ($annotBuckets as $annotBucket) {
       $bucketItems = getBucketItems(ONT_BUCKET_PREFIX.$annotBucket);
@@ -297,7 +294,7 @@ function ont_annotations() {
 
   $toReturn .= $table->toHtml();
   return $toReturn;
-  
+
 }
 
 ?>
