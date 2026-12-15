@@ -43,13 +43,41 @@ function cleanUpAndHandleMatching($searchTerm, $matchType) {
 
 /**
  * Performs a search on the current RGD site.
+ *
+ * $category narrows the search to one object type, so a search for an RGD ID lands
+ * on that object instead of every category matching that id. Values are the search
+ * categories themselves ('Gene', 'QTL', 'Strain', 'SSLP', 'Variant', 'Ontology',
+ * 'Reference', 'Cell Lines'); the search matches them case insensitively, but only
+ * in the singular - 'Genes' matches nothing.
  */
-function makeRgdQueryLink($searchTerm) {
-  return href(makeRgdQueryURL($searchTerm), $searchTerm);
+function makeRgdQueryLink($searchTerm, $category = NULL) {
+  return href(makeRgdQueryURL($searchTerm, $category), $searchTerm);
 }
   
-function makeRgdQueryURL($searchTerm) {
-  return '/rgdweb/elasticResults.html?term='.$searchTerm;
+function makeRgdQueryURL($searchTerm, $category = NULL) {
+  $url = '/rgdweb/elasticResults.html?term='.$searchTerm;
+  if (isset($category) && $category != '') {
+    $url .= '&category='.urlencode($category);
+  }
+  return $url;
+}
+
+/**
+ * Maps an RGD object key (RGD_OBJECTS / RGD_IDS.OBJECT_KEY) to the search category for
+ * that object type, or NULL for object types the search does not have a category for.
+ */
+function getSearchCategoryForObjectKey($objectKey) {
+  $categories = array(
+    1  => 'Gene',
+    3  => 'SSLP',
+    5  => 'Strain',
+    6  => 'QTL',
+    7  => 'Variant',
+    11 => 'Cell Lines',
+    12 => 'Reference',
+    16 => 'Promoter',
+  );
+  return isset($categories[$objectKey]) ? $categories[$objectKey] : NULL;
 }
 
 function makeReferenceURL($refRGDID) {
@@ -485,14 +513,6 @@ function displayUserLevel($level) {
   }
 }
 
-function getLoginForm() {
-  $theForm = newForm('Login', 'POST', 'admin', 'login');
-
-  $theForm->addText('username', 'Username', 12, 80, false);
-  $theForm->addPassword('password', 'Password', 12, 50, false);
-  return $theForm;
-}
-
 function getGenderArray() {
   return array (
   'M' => 'Male',
@@ -844,62 +864,16 @@ function getResponseArray() {
   }
 }
 
-function getActiveArray() {
-  return array( 'Y' => "Active", 'N' => "Inactive" ) ;
-}
-
 /**
  * Return the next value for a particular $rowname from $table
  */
 function getNextDBKey (  $table,  $dbconnection = NULL ) {
   // $keyArray = fetchRecord( "select max(". $rowName . ") +1 as value from " . $table, $dbconnection ) ;
-  $keyArray = fetchRecord ( "select " . $table . "_seq.nextval as value from dual", $dbconnection ) ;
-  return $keyArray['VALUE'];
+  // getSeq() emits nextval('<seq>') on PostgreSQL and <seq>.nextval on Oracle for the given connection
+  return getSeq ( $table . "_seq", $dbconnection ) ;
 }
 
 
-/**
- * The letter l (lowercase L) and the number 1
- * have been removed, as they can be mistaken
- * for each other.
- */
-
-function createRandomPassword($size = 7) {
-
-    if ( $size < 2 ) { $size = 7; }
-    $chars = "abcdefghijkmnopqrstuvwxyz023456789";
-    srand((double)microtime()*1000000);
-    $i = 0;
-    $pass = '' ;
-
-    while ($i <= $size -1 ) {
-        $num = rand() % 33;
-        $tmp = substr($chars, $num, 1);
-        $pass = $pass . $tmp;
-        $i++;
-    }
-
-    return $pass;
-
-}
-
-function getSecurityRoleArray() {
-  static $returnArray ;
-  if (isset($returnArray)) {
-    return $returnArray;
-  }
-  else {
-    // $theArray = fetchArrayForSelectField('select code, descr from cd_roles order by descr');
-    $theArray = fetchRecords('select unique ( user_group )  from users order by user_group', 'LOGIN');
-    foreach ( $theArray as $key => $role) {
-     //  dump ($role['USER_GROUP'] ) ;
-      $returnArray[$role['USER_GROUP']] = $role['USER_GROUP'];
-    }
-    // dump ( $returnArray);
-    return $returnArray;
-  }
-
-}
 
 function getScanTypeArray() {
   static $theArray;
@@ -1621,7 +1595,7 @@ function getObjectInfoByRGID($rgdID) {
       break;
 
     case 'REFERENCES' :
-      $result = fetchRecord('select ref.*, r.OBJECT_KEY from references ref  , rgd_ids r where   ref.rgd_id = r.rgd_id and  ref.rgd_id = ' . $rgdID);
+      $result = fetchRecord('select ref.*, r.OBJECT_KEY from "references" ref  , rgd_ids r where   ref.rgd_id = r.rgd_id and  ref.rgd_id = ' . $rgdID);
       $returnArray['OBJECT_KEY'] = $result['OBJECT_KEY'];
       $returnArray['TITLE'] = $result['TITLE'];
       $returnArray['ID'] = $result['RGD_ID'];
@@ -1866,23 +1840,23 @@ function getEvidenceArrayForDropDown($not=true,$annot='GO')
     //eco($annot,2);
     if ($annot[0]=='G')
     {
-        $sql='select unique(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'G%\'';
+        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'G%\'';
     }
     elseif ($annot[0]=='D')
     {
-        $sql='select unique(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'D%\'';
+        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'D%\'';
     }
     elseif ($annot[0]=='P')
     {
-        $sql='select unique(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'PW%\'';
+        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'PW%\'';
     }
     elseif ($annot[0]=='M')
     {
-        $sql='select unique(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'MP%\'';
+        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f,genes g, rgd_ids r where g.rgd_id=r.rgd_id and f.annotated_object_rgd_id=g.rgd_id and f.term_acc like \'MP%\'';
     }
     else
     {
-        $sql='select unique(f.evidence) as EVIDENCE from full_annot f';
+        $sql='select distinct(f.evidence) as EVIDENCE from full_annot f';
     }
     $result=fetchRecords($sql);
     //var_dump($result);
