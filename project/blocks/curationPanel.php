@@ -95,7 +95,7 @@ function curationPanel_contents() {
 					}
           $toReturn .=  makeLink('<img src="icons/basket_remove.png" border=0 alt="Remove" title="Remove Object" >', "curation", "clearSessionObjects",  array("rgdId" => $rgdID)) ; 
           $toReturn .=  '&nbsp;<img src="icons/page_white_edit.png" border=0 alt="Edit" title="Edit Description" onClick="clearPopupPanel1('. $rgdID . ')"/>&nbsp;'; 
-          $toReturn .= hrefOverlib(overLibArgs("<b>$species Gene Symbol: </b><div class=padleft> $geneName $geneType </div><br><b>Name:</b><div class=padleft>$objectName</div><br><b>Aliases:</b><div class=padleft> $aliasesHtml</div><br><b>RGDID:</b><div class=padleft>$rgdID</div>", "CENTER"), "G&nbsp;:&nbsp;" . $geneName, makeRgdQueryURL($rgdID));
+          $toReturn .= hrefOverlib(overLibArgs("<b>$species Gene Symbol: </b><div class=padleft> $geneName $geneType </div><br><b>Name:</b><div class=padleft>$objectName</div><br><b>Aliases:</b><div class=padleft> $aliasesHtml</div><br><b>RGDID:</b><div class=padleft>$rgdID</div>", "CENTER"), "G&nbsp;:&nbsp;" . $geneName, makeRgdQueryURL($rgdID, 'Gene'));
 
 					 $toReturn .= "<br>";
 
@@ -135,7 +135,7 @@ function curationPanel_contents() {
 					}
 					// $toReturn .= $objectType . " : " . makeGeneralSearchLink( $key ,  $qtlSymbol ) . "<br>";
           $toReturn .=  makeLink('<img src="icons/basket_remove.png" border=0 alt="Remove" title="Remove Object">&nbsp;', "curation", "clearSessionObjects",  array("rgdId" => $rgdID)) ;
-					$toReturn .= hrefOverlib(overLibArgs("<b>$species QTL Symbol:</b><br><div class=padleft> $qtlSymbol </div><br><b>Chromosome:</b><div class=padleft>$chromosome</div><br><b>Name:</b><div class=padleft>$objectName </div><br><b>RGDID:</b><div class=padleft> $rgdID</div>", "CENTER") , "Q&nbsp;:&nbsp;" . $qtlSymbol, makeRgdQueryURL($rgdID));
+					$toReturn .= hrefOverlib(overLibArgs("<b>$species QTL Symbol:</b><br><div class=padleft> $qtlSymbol </div><br><b>Chromosome:</b><div class=padleft>$chromosome</div><br><b>Name:</b><div class=padleft>$objectName </div><br><b>RGDID:</b><div class=padleft> $rgdID</div>", "CENTER") , "Q&nbsp;:&nbsp;" . $qtlSymbol, makeRgdQueryURL($rgdID, 'QTL'));
 
 					$toReturn .= "<br>";
 				}
@@ -173,7 +173,7 @@ function curationPanel_contents() {
 					}
 					// $toReturn .= $objectType . " : " . makeGeneralSearchLink( $key ,  truncateString( $strainSymbol, 18 )  ) . "<br>";
            $toReturn .=  makeLink('<img src="icons/basket_remove.png" border=0 alt="Remove" title="Remove Object">&nbsp;', "curation", "clearSessionObjects",  array("rgdId" => $rgdID)) ;
-					$toReturn .= hrefOverlib(overLibArgs("<b>$species Strain:</b><div class=padleft>  $strainSymbol </div><br><b>Aliases:</b><div class=padleft> $aliasesHtml </div><br><b>RGDID:</b><div class=padleft> $rgdID</div>", "CENTER") , "S&nbsp;:&nbsp;" . truncateString($strainSymbol, 18), makeRgdQueryURL($rgdID)   );
+					$toReturn .= hrefOverlib(overLibArgs("<b>$species Strain:</b><div class=padleft>  $strainSymbol </div><br><b>Aliases:</b><div class=padleft> $aliasesHtml </div><br><b>RGDID:</b><div class=padleft> $rgdID</div>", "CENTER") , "S&nbsp;:&nbsp;" . truncateString($strainSymbol, 18), makeRgdQueryURL($rgdID, 'Strain')   );
 
 					$toReturn .= "<br>";
 				}
@@ -208,7 +208,7 @@ function curationPanel_contents() {
           }
           // $toReturn .= $objectType . " : " . makeGeneralSearchLink( $key ,  truncateString( $strainSymbol, 18 )  ) . "<br>";
            $toReturn .=  makeLink('<img src="icons/basket_remove.png" border=0 alt="Remove" title="Remove Object">&nbsp;', "curation", "clearSessionObjects",  array("rgdId" => $rgdID)) ;
-          $toReturn .= hrefOverlib(overLibArgs("<b>$species SSLP Symbol:</b><br><div class=padleft> $sslpSymbol </div><br><b>RGDID:</b><div class=padleft> $rgdID</div>", "CENTER") , "SS&nbsp;:&nbsp;" . $sslpSymbol, makeRgdQueryURL($rgdID) );
+          $toReturn .= hrefOverlib(overLibArgs("<b>$species SSLP Symbol:</b><br><div class=padleft> $sslpSymbol </div><br><b>RGDID:</b><div class=padleft> $rgdID</div>", "CENTER") , "SS&nbsp;:&nbsp;" . $sslpSymbol, makeRgdQueryURL($rgdID, 'SSLP') );
 
           $toReturn .= "<br>";
         }
@@ -266,7 +266,7 @@ function curationPanel_contents() {
 					}
 				}
        $toReturn .=  makeLink('<img src="icons/basket_remove.png" border=0 alt="Remove" title="Remove Object">&nbsp;', "curation", "clearSessionTerms",  array("termAcc" => $termAcc)) ;
-				$toReturn .= hrefOverlib(overLibArgs("<b>Term:</b><div class=padleft> $termName </div><br><b>Aspect:</b><div class=padleft> $termAspect </div><br><b>Term Acc:</b><div class=padleft> $termAcc </div><br><b>Synonyms:</b><div class=padleft> $aliasesHtml </div>", "CENTER"), truncateString('['.$termAspect.'] '.$termName, 24), makeRgdQueryURL($termAcc));
+				$toReturn .= hrefOverlib(overLibArgs("<b>Term:</b><div class=padleft> $termName </div><br><b>Aspect:</b><div class=padleft> $termAspect </div><br><b>Term Acc:</b><div class=padleft> $termAcc </div><br><b>Synonyms:</b><div class=padleft> $aliasesHtml </div>", "CENTER"), truncateString('['.$termAspect.'] '.$termName, 24), makeRgdQueryURL($termAcc, 'Ontology'));
 
 				$toReturn .= "<br>";
 			}
@@ -302,7 +302,7 @@ function curationPanel_contents() {
 					}
 				}
           $toReturn .=  makeLink('<img src="icons/basket_remove.png" border=0 alt="Remove" title="Remove Object">&nbsp;', "curation", "clearSessionReferences",  array("rgdId" => $rgdID)) ;
-        $toReturn .= hrefOverlib(overLibArgs( "<b>PubMed ID:</b> $pubMedID  <br><br><b>Reference:</b><div class=padleft> $title</div><br><b>Citation:</b><div class=padleft> $citation</div>", "CENTER", "WIDTH", "300" ), "RGD:" . $rgdID, makeRgdQueryURL( $rgdID )  );
+        $toReturn .= hrefOverlib(overLibArgs( "<b>PubMed ID:</b> $pubMedID  <br><br><b>Reference:</b><div class=padleft> $title</div><br><b>Citation:</b><div class=padleft> $citation</div>", "CENTER", "WIDTH", "300" ), "RGD:" . $rgdID, makeRgdQueryURL( $rgdID, 'Reference' )  );
 
 				$toReturn .= "<br>";
 
