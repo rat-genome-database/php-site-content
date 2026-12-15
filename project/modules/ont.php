@@ -172,7 +172,8 @@ function ont_bucket() {
 
   foreach ($items as $item) {
     extract($item);
-    $table->addRow(makeRgdQueryLink($ANNOTATED_OBJECT_RGD_ID).' '. makeRgdQueryLink($OBJECT_SYMBOL), $OBJECT_NAME, makeRgdQueryLink($REF_RGD_ID).' '. $TITLE.' ('.$REFERENCE_TYPE.')', $EVIDENCE, makeRgdQueryLink($WITH_INFO), $ASPECT, $NOTES, $QUALIFIER, $TERM);
+    $objectCategory = isset($RGD_OBJECT_KEY) ? getSearchCategoryForObjectKey($RGD_OBJECT_KEY) : NULL;
+    $table->addRow(makeRgdQueryLink($ANNOTATED_OBJECT_RGD_ID, $objectCategory).' '. makeRgdQueryLink($OBJECT_SYMBOL, $objectCategory), $OBJECT_NAME, makeRgdQueryLink($REF_RGD_ID, 'Reference').' '. $TITLE.' ('.$REFERENCE_TYPE.')', $EVIDENCE, makeRgdQueryLink($WITH_INFO), $ASPECT, $NOTES, $QUALIFIER, $TERM);
   }
   $toReturn .= $table->toHtml();
   return $toReturn;
@@ -223,7 +224,8 @@ function ont_annotations() {
     }
     $editLink = "<a href='/rgdweb/curation/edit/editAnnotation.html?rgdId=" . $FULL_ANNOT_KEY . "'>Edit</a>";
 
-    $table->addRow($editLink, $bucketLinks, makeRgdQueryLink($ANNOTATED_OBJECT_RGD_ID).' '. makeRgdQueryLink($OBJECT_SYMBOL).' / '.$OBJECT_NAME, makeRgdQueryLink($REF_RGD_ID).' '. $TITLE.' ('.$REFERENCE_TYPE.')', $EVIDENCE, makeRgdQueryLink($WITH_INFO), $ASPECT, $NOTES, $QUALIFIER, $TERM);
+    $objectCategory = isset($RGD_OBJECT_KEY) ? getSearchCategoryForObjectKey($RGD_OBJECT_KEY) : NULL;
+    $table->addRow($editLink, $bucketLinks, makeRgdQueryLink($ANNOTATED_OBJECT_RGD_ID, $objectCategory).' '. makeRgdQueryLink($OBJECT_SYMBOL, $objectCategory).' / '.$OBJECT_NAME, makeRgdQueryLink($REF_RGD_ID, 'Reference').' '. $TITLE.' ('.$REFERENCE_TYPE.')', $EVIDENCE, makeRgdQueryLink($WITH_INFO), $ASPECT, $NOTES, $QUALIFIER, $TERM);
     $term = $TERM;
   }
   setPageTitle("Orphaned annotations for obsolete term: $term");

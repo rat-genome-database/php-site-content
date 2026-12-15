@@ -43,13 +43,41 @@ function cleanUpAndHandleMatching($searchTerm, $matchType) {
 
 /**
  * Performs a search on the current RGD site.
+ *
+ * $category narrows the search to one object type, so a search for an RGD ID lands
+ * on that object instead of every category matching that id. Values are the search
+ * categories themselves ('Gene', 'QTL', 'Strain', 'SSLP', 'Variant', 'Ontology',
+ * 'Reference', 'Cell Lines'); the search matches them case insensitively, but only
+ * in the singular - 'Genes' matches nothing.
  */
-function makeRgdQueryLink($searchTerm) {
-  return href(makeRgdQueryURL($searchTerm), $searchTerm);
+function makeRgdQueryLink($searchTerm, $category = NULL) {
+  return href(makeRgdQueryURL($searchTerm, $category), $searchTerm);
 }
   
-function makeRgdQueryURL($searchTerm) {
-  return '/rgdweb/elasticResults.html?term='.$searchTerm;
+function makeRgdQueryURL($searchTerm, $category = NULL) {
+  $url = '/rgdweb/elasticResults.html?term='.$searchTerm;
+  if (isset($category) && $category != '') {
+    $url .= '&category='.urlencode($category);
+  }
+  return $url;
+}
+
+/**
+ * Maps an RGD object key (RGD_OBJECTS / RGD_IDS.OBJECT_KEY) to the search category for
+ * that object type, or NULL for object types the search does not have a category for.
+ */
+function getSearchCategoryForObjectKey($objectKey) {
+  $categories = array(
+    1  => 'Gene',
+    3  => 'SSLP',
+    5  => 'Strain',
+    6  => 'QTL',
+    7  => 'Variant',
+    11 => 'Cell Lines',
+    12 => 'Reference',
+    16 => 'Promoter',
+  );
+  return isset($categories[$objectKey]) ? $categories[$objectKey] : NULL;
 }
 
 function makeReferenceURL($refRGDID) {
